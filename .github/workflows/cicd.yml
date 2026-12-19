@@ -17,7 +17,7 @@ concurrency:
 env:
   PYTHON_VERSION: "3.12"
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGE_NAME: abhi2216yadav/agentic_chatbot_using_langgraph
 
 jobs:
   validate:
@@ -99,7 +99,7 @@ jobs:
       - name: Scan published image
         uses: aquasecurity/trivy-action@0.28.0
         with:
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ needs.publish.outputs.image-digest }}
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
           format: table
           exit-code: "1"
           ignore-unfixed: true
@@ -128,6 +128,7 @@ jobs:
             DEPLOY_PATH="${{ secrets.DEPLOY_PATH }}"
             mkdir -p "$DEPLOY_PATH"
             cd "$DEPLOY_PATH"
+            touch chatbot.db
             cat > .env <<'EOF'
             GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}
             GOOGLE_API_KEY=${{ secrets.GOOGLE_API_KEY }}

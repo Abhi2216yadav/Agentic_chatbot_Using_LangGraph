@@ -137,6 +137,7 @@ Open `http://localhost:8501`.
 
 ```powershell
 docker build -t agentic-chatbot .
+New-Item -ItemType File -Force chatbot.db | Out-Null
 docker run --rm -p 8501:8501 --env-file .env -v "${PWD}\chatbot.db:/app/chatbot.db" -v "${PWD}\data:/app/data" agentic-chatbot
 ```
 

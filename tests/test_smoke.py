@@ -7,6 +7,12 @@ os.environ.setdefault("TAVILY_API_KEY", "test-key")
 
 
 class BackendSmokeTests(unittest.TestCase):
+    def tearDown(self):
+        import backend
+
+        if hasattr(backend, "conn"):
+            backend.conn.close()
+
     def test_calculator(self):
         import backend
 
@@ -15,19 +21,19 @@ class BackendSmokeTests(unittest.TestCase):
 
     def test_document_store_retriever(self):
         import backend
-        import numpy as np
         from langchain_core.documents import Document
+        from unittest.mock import patch
 
         retriever = backend.LocalDocumentRetriever(
             [Document(page_content="hello"), Document(page_content="world")],
             [[1.0, 0.0], [0.0, 1.0]],
         )
-        original_embed_query = backend.embeddings.embed_query
-        backend.embeddings.embed_query = lambda _query: [1.0, 0.0]
-        try:
+        with patch.object(
+            type(backend.embeddings),
+            "embed_query",
+            lambda _self, _query: [1.0, 0.0],
+        ):
             results = retriever.invoke("hello")
-        finally:
-            backend.embeddings.embed_query = original_embed_query
 
         self.assertEqual(results[0].page_content, "hello")
 
