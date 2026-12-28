@@ -16,13 +16,14 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN groupadd --system appgroup \
-    && useradd --system --gid appgroup --create-home appuser \
-    && touch /app/chatbot.db \
-    && chown appuser:appgroup /app/chatbot.db
+RUN groupadd --gid 10001 appgroup \
+    && useradd --uid 10001 --gid appgroup --create-home appuser \
+    && mkdir -p /app/data \
+    && chown -R appuser:appgroup /app/data
+
+ENV CHATBOT_DB_PATH=/app/data/chatbot.db
 
 COPY --chown=appuser:appgroup app.py backend.py ./
-COPY --chown=appuser:appgroup data ./data
 
 USER appuser
 

@@ -1,14 +1,21 @@
 services:
   agentic-chatbot:
-    image: ghcr.io/abhi2216yadav/agentic_chatbot_using_langgraph:latest
+    image: docker.io/${DOCKERHUB_USERNAME:?Set DOCKERHUB_USERNAME}/${IMAGE_REPOSITORY:-agentic-chatbot-langgraph}:${IMAGE_TAG:-latest}
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:?Set GROQ_API_KEY}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:?Set GOOGLE_API_KEY}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:?Set TAVILY_API_KEY}
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+      ALPHA_VANTAGE_API_KEY: ${ALPHA_VANTAGE_API_KEY:-}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-}
+      LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:-}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-}
     ports:
       - "${APP_PORT:-8501}:8501"
     volumes:
-      - ./chatbot.db:/app/chatbot.db
-      - ./data:/app/data
+      - ${DEPLOY_PATH:-.}/data:/app/data
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://127.0.0.1:8501/_stcore/health"]
       interval: 30s

@@ -10,4 +10,4 @@ tavily-python==0.7.26
 langchain-community==0.4.2
 pypdf==6.13.2
 langchain-text-splitters==1.1.2
-numpy
+numpy==2.3.5

@@ -151,7 +151,11 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
+compose.env
+.compose.env.rollback
 .venv
 env/
 venv/
@@ -227,3 +231,4 @@ chatbot.db
 chatbot.db-shm
 chatbot.db-wal
 data/rag/
+data/*.db*

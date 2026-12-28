@@ -413,7 +413,10 @@ tool_node = ToolNode(tools)
 
 #checkpointer
 
-conn = sqlite3.connect(database="chatbot.db", check_same_thread=False)
+conn = sqlite3.connect(
+    database=os.getenv("CHATBOT_DB_PATH", "chatbot.db"),
+    check_same_thread=False,
+)
 checkpoint = SqliteSaver(conn) # store in the aqlite3 
 
 # graph
