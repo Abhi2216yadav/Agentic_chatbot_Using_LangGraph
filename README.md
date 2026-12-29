@@ -19,7 +19,7 @@ A full-stack Streamlit AI assistant built with LangGraph. It supports document-g
 
 | Layer | Technology |
 |---|---|
-| UI | Streamlit 1.65 |
+| UI | Streamlit 1.67 |
 | Agent framework | LangGraph 1.2 |
 | LLM | Groq-hosted `openai/gpt-oss-120b` through LangChain OpenAI compatibility |
 | Embeddings | Google Gemini Embeddings |
@@ -164,7 +164,7 @@ The pipeline is defined in [.github/workflows/cicd.yml](.github/workflows/cicd.y
 
 ### Pipeline stages
 
-1. **Validate** — install Python dependencies, compile the application, run smoke tests, and audit dependencies.
+1. **Validate** — install Python dependencies, compile the application, run smoke tests, and audit dependencies. The audit temporarily excludes the unfixed Pillow `CVE-2026-137940` advisory; this app does not use Pillow's affected `ImageMath` operations.
 2. **Build** — build the Docker image on every pull request without publishing it.
 3. **Publish and scan** — on pushes to `main`, publish `sha-<commit>` and `latest` tags to Docker Hub, then scan the immutable image digest with Trivy.
 4. **Deploy** — the `production` job runs on the EC2 self-hosted runner, pulls the commit-specific image, updates the Compose service, and waits for the health check. If deployment fails, it attempts to restore the previous image.
@@ -173,7 +173,10 @@ The deployment uses a single EC2 instance and container. The image is pulled bef
 
 ### GitHub configuration
 
-Create these **Repository secrets** (or add them to the `production` environment):
+Create `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` as **repository or organization
+secrets** because the `publish` job needs them and does not use the `production`
+environment. Add the application secrets to either repository secrets or the
+`production` environment:
 
 | Secret | Purpose |
 |---|---|

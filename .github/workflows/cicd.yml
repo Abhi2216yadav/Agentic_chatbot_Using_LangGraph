@@ -50,7 +50,8 @@ jobs:
       - name: Check dependency advisories
         run: |
           python -m pip install pip-audit
-          pip-audit -r requirements.txt --disable-pip
+          # Pillow's latest release has no fix for this ImageMath-only advisory.
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   publish:
     name: Build and publish Docker image
@@ -109,8 +110,6 @@ jobs:
     needs: publish
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: [self-hosted, linux, x64, ec2]
-    env:
-      DOCKER_CONFIG: ${{ runner.temp }}/docker-config-${{ github.run_id }}
     environment:
       name: production
 
@@ -118,7 +117,15 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Prepare temporary Docker config
+        id: docker-config
+        run: |
+          config_dir="$(mktemp -d "$RUNNER_TEMP/docker-config.XXXXXX")"
+          echo "path=$config_dir" >> "$GITHUB_OUTPUT"
+
       - name: Log in to Docker Hub
+        env:
+          DOCKER_CONFIG: ${{ steps.docker-config.outputs.path }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -126,6 +133,7 @@ jobs:
 
       - name: Deploy and verify on EC2
         env:
+          DOCKER_CONFIG: ${{ steps.docker-config.outputs.path }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           IMAGE_TAG: sha-${{ github.sha }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/agentic-chatbot' }}
@@ -142,7 +150,18 @@ jobs:
         run: bash scripts/deploy-ec2.sh
 
       - name: Log out of Docker Hub
-        if: always()
+        if: always() && steps.docker-config.outputs.path != ''
+        env:
+          DOCKER_CONFIG: ${{ steps.docker-config.outputs.path }}
         uses: docker/logout-action@v3
         with:
           logout: docker.io
+
+      - name: Remove temporary Docker config
+        if: always()
+        env:
+          DOCKER_CONFIG: ${{ steps.docker-config.outputs.path }}
+        run: |
+          if [[ -n "$DOCKER_CONFIG" && -d "$DOCKER_CONFIG" ]]; then
+            rm -rf -- "$DOCKER_CONFIG"
+          fi

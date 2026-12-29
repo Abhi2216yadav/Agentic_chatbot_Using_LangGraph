@@ -17,3 +17,27 @@ chatbot.db*
 data/
 *.pem
 *.key
+
+# IDE and OS files
+.idea/
+.DS_Store
+Thumbs.db
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Logs
+*.log
+
+# Node dependencies (if present)
+node_modules/
+
+# Documentation and local artifacts (if not required at runtime)
+*.md
