@@ -92,6 +92,14 @@ else
 fi
 
 echo "Deployment failed for $IMAGE_TAG; attempting rollback." >&2
+echo "Current Compose status:" >&2
+if ! compose ps --all; then
+    echo "Could not read Compose status before rollback." >&2
+fi
+echo "Recent Compose logs:" >&2
+if ! compose logs --no-color --tail=100; then
+    echo "Could not read Compose logs before rollback." >&2
+fi
 
 if [[ -f "$ROLLBACK_ENV" ]]; then
     mv -f -- "$ROLLBACK_ENV" "$COMPOSE_ENV"

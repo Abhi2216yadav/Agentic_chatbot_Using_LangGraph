@@ -251,7 +251,7 @@ docker ps --filter label=com.docker.compose.project=agentic-chatbot
 curl --fail http://127.0.0.1:8501/_stcore/health
 ```
 
-The workflow keeps persistent files outside the checked-out repository and uses the commit SHA tag for deployment. Check the failed job output and `docker compose logs --tail=100` for deployment errors. A failed health check causes an attempt to restore the previous deployed image.
+The workflow keeps persistent files outside the checked-out repository and uses the commit SHA tag for deployment. On deployment failure, the job prints Compose status and the latest 100 log lines before attempting rollback; inspect `docker compose logs --tail=100` on EC2 for further diagnosis. A failed health check causes an attempt to restore the previous deployed image.
 
 ## Testing
 

@@ -25,10 +25,10 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -60,14 +60,29 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
+
+      - name: Verify Docker Hub publish credentials
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "$DOCKERHUB_USERNAME" ]]; then
+            echo "::error::Missing DOCKERHUB_USERNAME. Add it as a repository or organization Actions secret; production-environment secrets are not available to this job."
+            exit 1
+          fi
+          if [[ -z "$DOCKERHUB_TOKEN" ]]; then
+            echo "::error::Missing DOCKERHUB_TOKEN. Add it as a repository or organization Actions secret; production-environment secrets are not available to this job."
+            exit 1
+          fi
 
       - name: Set up Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4.4.1
 
       - name: Log in to Docker Hub
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -75,7 +90,7 @@ jobs:
       - name: Extract image metadata
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6.2.0
         with:
           images: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_REPOSITORY }}
           tags: |
@@ -85,7 +100,7 @@ jobs:
       # This also builds (without publishing) on pull requests.
       - name: Build Docker image
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7.4.0
         with:
           context: .
           push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
@@ -115,7 +130,7 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Prepare temporary Docker config
         id: docker-config
@@ -126,7 +141,7 @@ jobs:
       - name: Log in to Docker Hub
         env:
           DOCKER_CONFIG: ${{ steps.docker-config.outputs.path }}
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -148,20 +163,3 @@ jobs:
           LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
           LANGSMITH_PROJECT: ${{ secrets.LANGSMITH_PROJECT }}
         run: bash scripts/deploy-ec2.sh
-
-      - name: Log out of Docker Hub
-        if: always() && steps.docker-config.outputs.path != ''
-        env:
-          DOCKER_CONFIG: ${{ steps.docker-config.outputs.path }}
-        uses: docker/logout-action@v3
-        with:
-          logout: docker.io
-
-      - name: Remove temporary Docker config
-        if: always()
-        env:
-          DOCKER_CONFIG: ${{ steps.docker-config.outputs.path }}
-        run: |
-          if [[ -n "$DOCKER_CONFIG" && -d "$DOCKER_CONFIG" ]]; then
-            rm -rf -- "$DOCKER_CONFIG"
-          fi
