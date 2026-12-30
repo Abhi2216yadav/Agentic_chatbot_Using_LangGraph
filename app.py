@@ -170,7 +170,7 @@ with st.sidebar:
 
 
 # -------------------- Main chat area --------------------
-st.title("Human-in-the-Loop AI Assistant")
+st.title("🤖Agentic Chatbot with LangGraph")
 st.caption("Ask questions, search the web, use tools, or request document-based answers.")
 
 if st.session_state.notice:
