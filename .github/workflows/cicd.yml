@@ -141,7 +141,7 @@ jobs:
       - name: Log in to Docker Hub
         env:
           DOCKER_CONFIG: ${{ steps.docker-config.outputs.path }}
-        uses: docker/login-action@v4.8.0
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
