@@ -94,11 +94,27 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ "$DOCKERHUB_USERNAME" =~ [[:space:]] || "$DOCKERHUB_TOKEN" =~ [[:space:]] ]]; then
-            echo "::error::Docker Hub credentials contain whitespace. Re-enter the username and token without spaces or newlines."
+          trim_edges() {
+            local value="$1"
+            value="${value#"${value%%[![:space:]]*}"}"
+            value="${value%"${value##*[![:space:]]}"}"
+            printf '%s' "$value"
+          }
+          username="$(trim_edges "$DOCKERHUB_USERNAME")"
+          token="$(trim_edges "$DOCKERHUB_TOKEN")"
+          if [[ -z "$username" || -z "$token" ]]; then
+            echo "::error::Docker Hub username or token is empty after trimming outer whitespace."
             exit 1
           fi
-          printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin
+          if [[ "$username" =~ [[:space:]] ]]; then
+            echo "::error::DOCKERHUB_USERNAME contains internal whitespace. Use the Docker Hub account username only."
+            exit 1
+          fi
+          if [[ "$token" =~ [[:space:]] ]]; then
+            echo "::error::DOCKERHUB_TOKEN contains internal whitespace. Recreate/copy the token as one continuous value."
+            exit 1
+          fi
+          printf '%s' "$token" | docker login docker.io --username "$username" --password-stdin
 
       - name: Extract image metadata
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -162,11 +178,27 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ "$DOCKERHUB_USERNAME" =~ [[:space:]] || "$DOCKERHUB_TOKEN" =~ [[:space:]] ]]; then
-            echo "::error::Docker Hub credentials contain whitespace. Re-enter the username and token without spaces or newlines."
+          trim_edges() {
+            local value="$1"
+            value="${value#"${value%%[![:space:]]*}"}"
+            value="${value%"${value##*[![:space:]]}"}"
+            printf '%s' "$value"
+          }
+          username="$(trim_edges "$DOCKERHUB_USERNAME")"
+          token="$(trim_edges "$DOCKERHUB_TOKEN")"
+          if [[ -z "$username" || -z "$token" ]]; then
+            echo "::error::Docker Hub username or token is empty after trimming outer whitespace."
             exit 1
           fi
-          printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin
+          if [[ "$username" =~ [[:space:]] ]]; then
+            echo "::error::DOCKERHUB_USERNAME contains internal whitespace. Use the Docker Hub account username only."
+            exit 1
+          fi
+          if [[ "$token" =~ [[:space:]] ]]; then
+            echo "::error::DOCKERHUB_TOKEN contains internal whitespace. Recreate/copy the token as one continuous value."
+            exit 1
+          fi
+          printf '%s' "$token" | docker login docker.io --username "$username" --password-stdin
 
       - name: Deploy and verify on EC2
         env:
